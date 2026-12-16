@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💣 Buscaminas Rifa</title>
+<style>
+  body{background:#008080;font-family:Arial;text-align:center;padding:10px;margin:0}
+  .ventana{background:#c0c0c0;border:3px solid #fff;border-right-color:#808080;border-bottom-color:#808080;max-width:640px;margin:auto;padding:12px}
+  .titulo{background:#000080;color:#fff;padding:8px;font-weight:bold;text-align:left}
+  input{width:92%;padding:11px;margin:5px 0;border:2px inset #fff;font-size:16px}
+  button{background:#c0c0c0;border:3px outset #fff;padding:12px 20px;font-weight:bold;font-size:16px;cursor:pointer;width:94%}
+  button:active{border-style:inset}
+  button.verde{background:#2ecc71}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#808080;padding:4px;margin-top:10px}
+  .celda{background:#c0c0c0;border:3px outset #fff;height:44px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;cursor:pointer}
+  .celda.sel{border:3px solid red;background:#ffff99}
+  .celda.pagada{background:#ff0000;color:#fff;border:1px solid #800000}
+  .codigo{background:yellow;padding:10px;border:2px dashed #000;font-weight:bold;margin:10px 0;word-break:break-all}
+  .enlace{background:#fff;padding:10px;border:2px solid #000;word-break:break-all;font-size:13px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<!-- 1. OPERADOR -->
+<div class="ventana" id="pOperador">
+  <div class="titulo">💣 Buscaminas - Panel Operador</div>
+  <h1>💣 CREAR PARTIDA</h1>
+  <input id="emailOp" placeholder="Tu email de operador">
+  <input id="ganador" type="number" placeholder="Número ganador secreto 1-100">
+  <input id="premio" placeholder="Premio Ej: 100">
+  <input id="precio" placeholder="Precio Ej: 5">
+  <input id="bizum" placeholder="Tu Bizum">
+  <br><br>
+  <button onclick="crear()">▶️ GENERAR ENLACE PARA JUGADOR</button>
+  <p id="aviso" style="color:red"></p>
+  <div id="zonaEnlace" class="hidden">
+    <p><b>✅ Enlace generado. Cóplalo y mándalo por WhatsApp:</b></p>
+    <div class="enlace" id="linkJugador"></div>
+    <br>
+    <button class="verde" onclick="copiar()">📋 COPIAR ENLACE</button>
+    <p style="font-size:12px">El jugador abre ese enlace, ve el tablero, elige su casilla y le llega el código por email.</p>
+    <div class="codigo" id="codigoHonradoOp"></div>
+  </div>
+  <p style="font-size:12px">Regalo para todos. Podría haberse monopolizado, pero no está bien. Felices Fiestas ❤️</p>
+</div>
+
+<!-- 2. JUGADOR -->
+<div class="ventana hidden" id="pJugador">
+  <div class="titulo">💣 Buscaminas - Tablero del Jugador</div>
+  <h1 id="tJugador">💣 ELIGE TU CASILLA</h1>
+  <p id="infoJugador"></p>
+  <div class="grid" id="grid"></div>
+  <br>
+  <p><b>Tu casilla elegida: <span id="casillaElegida">-</span></b></p>
+  <input id="emailJugador" placeholder="Tu email para recibir el código">
+  <input id="nombreJugador" placeholder="Tu nombre">
+  <button class="verde" onclick="enviarCodigo()">📧 ENVIAR MI CÓDIGO POR EMAIL</button>
+  <p id="res"></p>
+  <div id="zonaCodigo" class="hidden">
+    <div class="codigo" id="codigoJugador"></div>
+    <p style="font-size:13px">Este código se ha enviado también al operador. Si es el correcto, ¡has ganado!</p>
+    <button onclick="comprobarCodigo()">🔍 COMPROBAR SI MI CÓDIGO ES EL GANADOR</button>
+    <p id="resFinal" style="font-weight:bold"></p>
+  </div>
+</div>
+
+<script>
+var config = null;
+var elegido = 0;
+var miCodigo = "";
+
+// Si viene con # en la URL, es JUGADOR
+window.onload = function(){
+  if(location.hash && location.hash.length > 5){
+    try{
+      var datos = JSON.parse(atob(location.hash.substring(1)));
+      config = datos;
+      mostrarJugador();
+    }catch(e){
+      alert("Enlace no válido");
+    }
+  }
+};
+
+function crear(){
+  var emailOp = document.getElementById('emailOp').value.trim();
+  var ganador = document.getElementById('ganador').value.trim();
+  var premio = document.getElementById('premio').value.trim();
+  var precio = document.getElementById('precio').value.trim();
+  var bizum = document.getElementById('bizum').value.trim();
+  if(!emailOp || !ganador || !premio || !precio){
+    document.getElementById('aviso').innerText = "⚠️ Rellena los 4 huecos";
+    return;
+  }
+  var codigoHonrado = "HONRADO-" + (parseInt(ganador)*137 + 9871) + "-FIESTAS";
+  config = { emailOp: emailOp, ganador: ganador, premio: premio, precio: precio, bizum: bizum, codigoHonrado: codigoHonrado };
+
+  var base = location.href.split('#')[0];
+  var link = base + "#" + btoa(JSON.stringify(config));
+
+  document.getElementById('zonaEnlace').classList.remove('hidden');
+  document.getElementById('linkJugador').innerText = link;
+  document.getElementById('codigoHonradoOp').innerText = "🔒 CÓDIGO HONRADO: " + codigoHonrado + " | Mándalo al grupo ANTES de vender.";
+  // Guardar link para copiar
+  window._link = link;
+  alert("Enlace creado. Cópialo y mándalo al jugador por WhatsApp.");
+}
+
+function copiar(){
+  navigator.clipboard.writeText(window._link).then(function(){ alert("Enlace copiado ✅"); });
+}
+
+function mostrarJugador(){
+  document.getElementById('pOperador').classList.add('hidden');
+  document.getElementById('pJugador').classList.remove('hidden');
+  document.getElementById('tJugador').innerText = "💣 RIFA: " + config.premio + "€ - Elige tu casilla";
+  document.getElementById('infoJugador').innerText = "Precio: " + config.precio + "€ por Bizum a " + config.bizum + " | Operador: " + config.emailOp;
+  var grid = document.getElementById('grid');
+  grid.innerHTML = "";
+  for(var i=1;i<=100;i++){
+    (function(n){
+      var d = document.createElement('div');
+      d.className = 'celda';
+      d.innerText = n;
+      d.onclick = function(){
+        elegido = n;
+        document.getElementById('casillaElegida').innerText = n;
+        var todas = document.querySelectorAll('.celda');
+        todas.forEach(function(c){ c.classList.remove('sel'); });
+        d.classList.add('sel');
+      };
+      grid.appendChild(d);
+    })(i);
+  }
+}
+
+function enviarCodigo(){
+  var emailJ = document.getElementById('emailJugador').value.trim();
+  var nombre = document.getElementById('nombreJugador').value.trim() || "Jugador";
+  if(!elegido){ alert("Elige primero una casilla"); return; }
+  if(!emailJ){ alert("Pon tu email para recibir el código"); return; }
+
+  // Generamos el código del jugador
+  // Si su casilla es la ganadora, el código coincide con el código honrado
+  if(String(elegido) === String(config.ganador)){
+    miCodigo = "GANADOR-" + elegido + "-" + config.codigoHonrado;
+  } else {
+    miCodigo = "PIERDES-" + elegido + "-" + Math.floor(Math.random()*9000+1000);
+  }
+
+  document.getElementById('zonaCodigo').classList.remove('hidden');
+  document.getElementById('codigoJugador').innerText = "📧 TU CÓDIGO: " + miCodigo;
+  document.getElementById('res').innerText = "Se ha generado tu código para " + emailJ + ". Se abre tu email para enviarlo al operador.";
+
+  // Mandar email al operador con el código (abre el correo del jugador)
+  var asunto = "Mi código de la rifa - Casilla " + elegido;
+  var cuerpo = "Hola, soy " + nombre + " (" + emailJ + ").\nMi casilla es " + elegido + ".\nMi código es: " + miCodigo + "\n\n¿Es el correcto?";
+  window.location.href = "mailto:" + config.emailOp + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo);
+}
+
+function comprobarCodigo(){
+  if(miCodigo.startsWith("GANADOR-")){
+    document.getElementById('resFinal').innerHTML = "🎉💥 ¡HAS GANADO! Tu código es CORRECTO. ¡Enhorabuena! Enseña este código al operador y cobra " + config.premio + "€";
+  } else {
+    document.getElementById('resFinal').innerHTML = "❌ Tu código NO es el correcto. Has perdido esta vez. ¡Gracias por jugar y Felices Fiestas!";
+  }
+}
+</script>
+</body>
+</html>
